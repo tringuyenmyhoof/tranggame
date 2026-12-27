@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classroom Game Hub</title>
+<script>
+/* link gốc cũ (trước đây trang này là English Millionaire): chuyển đúng chỗ, giữ nguyên mã ván */
+if(/^#(p=|demo)/.test(location.hash))location.replace('english-millionaire/index.html'+location.hash);
+try{const t=localStorage.getItem('hub.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+</script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#all"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Classroom Game Hub</a>
+  <nav aria-label="Mục">
+    <a href="#all">Tất cả game</a><a href="#fav">Yêu thích</a><a href="#recent">Chơi gần đây</a><a href="#bank">Kho đề của tôi</a>
+  </nav>
+  <button id="theme" type="button"></button>
+</header>
+
+<div id="tray" hidden><span>Đề đang chọn</span><b id="trayName"></b><span id="trayInfo"></span><a href="#bank">Đổi đề</a><button id="trayClear" type="button">Bỏ chọn</button></div>
+
+<main id="library">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Tìm game (có dấu hoặc không)" aria-label="Tìm game">
+    <div class="chips" id="fMode" role="group" aria-label="Chế độ"></div>
+    <div class="chips" id="fPlayers" role="group" aria-label="Số học sinh"></div>
+    <div class="chips" id="fSkill" role="group" aria-label="Nội dung"></div>
+    <label class="sort">Sắp xếp <select id="sort"><option value="fav">Yêu thích</option><option value="recent">Chơi gần đây</option><option value="az">Tên A–Z</option><option value="new">Game mới thêm</option></select></label>
+  </div>
+  <ul id="grid"></ul>
+  <p id="empty" hidden></p>
+</main>
+
+<main id="bank" hidden>
+  <aside>
+    <h2>Kho đề của tôi</h2>
+    <p class="hint">Mỗi bộ đề được giữ 12 giờ trên trình duyệt này. Sửa đề không gia hạn.</p>
+    <button id="newDeck" class="go" type="button">Tạo bộ đề mới</button>
+    <ul id="decks"></ul>
+  </aside>
+  <section id="maker">
+    <div class="tabs" role="group" aria-label="Cách tạo đề"><button type="button" data-tab="vocab">Dán từ vựng</button><button type="button" data-tab="abcd">Dán câu ABCD</button><button type="button" data-tab="ai">Soạn bằng AI</button></div>
+    <label>Tên bộ đề<input id="mTitle" maxlength="60" placeholder="Ví dụ: 12 Animals"></label>
+    <div data-pane="vocab">
+      <label>Mỗi dòng một từ: tiếng Anh - nghĩa<textarea id="mVocab" rows="10" placeholder="buffalo - con trâu&#10;duck - con vịt&#10;goat - con dê&#10;horse - con ngựa"></textarea></label>
+      <button id="useVocab" class="go" type="button">Lưu danh sách từ</button>
+    </div>
+    <div data-pane="abcd" hidden>
+      <label>Câu hỏi có sẵn<textarea id="mQuiz" rows="12" placeholder="1. She _____ to school every day.&#10;A. go&#10;B. goes&#10;C. going&#10;D. gone&#10;Answer: B&#10;Explanation: She đi với động từ thêm es."></textarea></label>
+      <button id="useQuiz" class="go" type="button">Lưu câu hỏi</button>
+    </div>
+    <div data-pane="ai" hidden>
+      <div class="grid2"><label>Khối lớp<input id="fGrade" placeholder="Lớp 4"></label><label>Trình độ<input id="fLevel" placeholder="A1"></label>
+        <label>Chủ đề<input id="fTopic" placeholder="Animals"></label><label>Độ khó<select id="fDiff"><option>Dễ</option><option selected>Vừa</option><option>Khó</option></select></label>
+        <label>Từ vựng<input id="fVocab" placeholder="buffalo, duck, goat"></label><label>Ngữ pháp<input id="fGrammar" placeholder="Present simple"></label></div>
+      <label>Nội dung bài học<textarea id="fLesson" rows="3"></textarea></label>
+      <label>Số câu<input id="fCount" type="number" min="4" max="40" value="12"></label>
+      <label>API key DeepSeek<input id="fKey" type="password" autocomplete="off"></label>
+      <p class="hint">Key chỉ giữ trong tab này (SessionStorage). Gọi API thẳng từ trình duyệt không bảo mật tuyệt đối: đừng nhập key trên máy lạ hoặc khi đang chia sẻ màn hình.</p>
+      <div class="row"><button id="gen" class="go" type="button">Soạn đề</button><button id="copyPrompt" type="button">Chép câu lệnh để dán vào chat AI</button></div>
+      <textarea id="promptText" rows="4" hidden readonly aria-label="Câu lệnh"></textarea>
+    </div>
+    <div id="report" role="status"></div>
+  </section>
+  <section id="editor" hidden>
+    <header><input id="eTitle" maxlength="60" aria-label="Tên bộ đề"><span id="eInfo"></span></header>
+    <div class="row">
+      <button id="eUse" class="go" type="button">Chọn game cho đề này</button>
+      <button id="ePreview" type="button">Xem trước</button>
+      <button id="eSave" type="button">Lưu thay đổi</button>
+      <label id="eDirBox">Dạng câu khi chơi trắc nghiệm <select id="eDir"><option value="ev">Cho từ tiếng Anh, chọn nghĩa</option><option value="ve">Cho nghĩa, chọn từ tiếng Anh</option></select></label>
+    </div>
+    <p id="eError" role="alert"></p>
+    <ol id="eList"></ol>
+    <ol id="pList" hidden></ol>
+    <button id="eAdd" type="button">Thêm dòng</button>
+  </section>
+</main>
+<p id="toast" role="status"></p>
+
+<script src="assets/registry.js"></script>
+<script src="assets/lib.js"></script>
+<script src="assets/bank.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
